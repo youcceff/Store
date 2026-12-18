@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard</title>
+  <style>
+    /* ---------- Dashboard theme ---------- */
+    :root { --ink:#17191d; --muted:#737985; --line:#e7e9ee; --paper:#f6f7f9;
+      --accent:#635bff; --soft:#eeeefe; --green:#16865b; --red:#d94b54;
+      --shadow:0 12px 32px #191e2d12; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink);
+      font:15px/1.45 Inter,system-ui,Arial,sans-serif; }
+    button,input { font:inherit; } button { cursor:pointer; }
+    .app { min-height:100vh; display:grid; grid-template-columns:225px minmax(0,1fr); }
+    aside { background:white; border-right:1px solid var(--line); padding:25px 17px;
+      display:flex; flex-direction:column; gap:28px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:850; font-size:17px; padding:0 8px; }
+    .brand-mark { width:35px; height:35px; border-radius:11px; background:var(--accent);
+      color:white; display:grid; place-items:center; overflow:hidden; }
+    .brand-mark img { width:100%; height:100%; object-fit:contain; }
+    .nav-label { font-size:10px; letter-spacing:1.2px; font-weight:800;
+      color:#a0a5af; padding:0 10px; margin-bottom:8px; }
+    .nav { display:grid; gap:5px; }
+    .nav button { border:0; background:transparent; text-align:left; padding:11px 12px;
+      border-radius:9px; color:#666d79; font-size:13px; }
+    .nav button.active { background:var(--soft); color:var(--accent); font-weight:750; }
+    .hint { margin-top:auto; background:#f7f7ff; border:1px solid #e8e7ff;
+      border-radius:13px; padding:14px; color:#697080; font-size:11px; }
+    .hint strong { display:block; color:var(--ink); font-size:12px; margin-bottom:4px; }
+    main { padding:30px clamp(17px,3vw,42px) 50px; min-width:0; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:27px; }
+    .eyebrow { font-size:11px; color:var(--muted); letter-spacing:1px; }
+    .title { font-size:27px; letter-spacing:-1px; margin:4px 0 0; }
+    .right { display:flex; gap:10px; align-items:center; }
+    .store-link { background:white; border:1px solid var(--line); border-radius:9px;
+      padding:10px 13px; text-decoration:none; color:var(--ink); font-size:12px; font-weight:700; }
+    .avatar { width:37px; height:37px; border-radius:50%; display:grid; place-items:center;
+      background:#e8e7ff; color:var(--accent); font-weight:800; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px; }
+    .stat,.panel { background:white; border:1px solid var(--line); border-radius:15px; box-shadow:var(--shadow); }
+    .stat { padding:17px 19px; }
+    .label { font-size:12px; color:var(--muted); }
+    .value { font-size:25px; font-weight:850; letter-spacing:-.8px; margin-top:5px; }
+    .note { font-size:11px; color:var(--green); margin-top:3px; }
+    .panel { padding:19px; min-width:0; }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+    .panel h2 { font-size:16px; margin:0; }
+    .muted { font-size:11px; color:var(--muted); margin-top:3px; }
+    .button { border:0; background:var(--accent); color:white; border-radius:8px;
+      padding:10px 13px; font-size:11px; font-weight:800; }
+    .button.secondary { background:#f0f1f5; color:#555d6b; }
+    .button.danger { background:#fff0f1; color:var(--red); }
+    .section { margin-top:20px; }
+    .section.hidden { display:none; }
+    .table-wrap { overflow:auto; }
+    table { width:100%; border-collapse:collapse; min-width:580px; }
+    th { text-align:left; color:#969ca8; font-size:10px; letter-spacing:.5px;
+      padding:11px 9px; border-bottom:1px solid var(--line); }
+    td { padding:13px 9px; border-bottom:1px solid #f0f1f4; font-size:12px; vertical-align:middle; }
+    tr:last-child td { border-bottom:0; }
+    .product-cell { display:flex; align-items:center; gap:10px; min-width:170px; }
+    .product-thumb { width:43px; height:43px; border-radius:8px; overflow:hidden;
+      background:#f0f1f6; display:grid; place-items:center; color:#9298a7; font-size:9px; }
+    .product-thumb img { width:100%; height:100%; object-fit:cover; }
+    .tag { display:inline-block; border-radius:20px; background:#e8f7ef; color:var(--green);
+      padding:4px 8px; font-size:10px; font-weight:800; }
+    .empty { padding:25px; text-align:center; color:var(--muted); font-size:12px;
+      border:1px dashed var(--line); border-radius:10px; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+    .field { margin-bottom:12px; }
+    .field.full { grid-column:1/-1; }
+    .field label { display:block; font-size:10px; color:var(--muted); font-weight:800; margin-bottom:5px; }
+    .field input { width:100%; padding:11px; border:1px solid var(--line); border-radius:8px; background:white; }
+    .field input[type=file] { padding:8px; }
+    .image-preview { width:100%; max-width:170px; height:120px; object-fit:contain;
+      border:1px dashed var(--line); border-radius:9px; background:#f7f8fa; display:none; }
+    .image-preview.visible { display:block; }
+    .help { color:var(--muted); font-size:10px; margin-top:5px; }
+    .modal-backdrop { position:fixed; inset:0; background:#10121b66; display:none;
+      align-items:center; justify-content:center; padding:18px; z-index:10; }
+    .modal-backdrop.open { display:flex; }
+    .modal { background:white; border-radius:15px; padding:22px; width:min(500px,100%);
+      max-height:90vh; overflow:auto; box-shadow:var(--shadow); }
+    .modal h2 { font-size:17px; margin:0 0 15px; }
+    .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:15px; }
+    .logo-preview { width:62px; height:62px; border-radius:12px; object-fit:contain;
+      border:1px solid var(--line); background:#f6f7f9; display:none; }
+    .logo-preview.visible { display:block; }
+    .toast { position:fixed; right:20px; bottom:20px; background:#20232b; color:white;
+      border-radius:9px; padding:12px 16px; font-size:12px; opacity:0; transition:.2s; }
+    .toast.show { opacity:1; }
+    @media(max-width:760px) {
+      .app { display:block; } aside { padding:13px 15px; border-right:0;
+        border-bottom:1px solid var(--line); gap:12px; }
+      .nav { display:flex; overflow:auto; } .nav-label,.hint { display:none; }
+      .nav button { white-space:nowrap; padding:8px 10px; }
+      main { padding:20px 14px; } .stats { gap:8px; } .stat { padding:12px; }
+      .value { font-size:20px; }
+    }
+    @media(max-width:450px) { .stats { grid-template-columns:1fr 1fr; }
+      .stats .stat:last-child { display:none; } .title { font-size:23px; }
+      .form-grid { grid-template-columns:1fr; } .field.full { grid-column:auto; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand"><div class="brand-mark" id="brand-logo">S</div><span id="brand-name">STOREPANEL</span></div>
+      <div>
+        <div class="nav-label">ADMIN WORKSPACE</div>
+        <nav class="nav">
+          <button class="active" data-page="overview">▦ &nbsp; Overview</button>
+          <button data-page="products">▤ &nbsp; Products</button>
+          <button data-page="orders">▣ &nbsp; Orders</button>
+          <button data-page="branding">⚙ &nbsp; Store identity</button>
+        </nav>
+      </div>
+      <div class="hint"><strong>Admin area</strong>Manage products, customer orders and your store identity. This prototype uses this browser's local storage.</div>
+    </aside>
+
+    <main>
+
+      <!-- OVERVIEW PAGE -->
+      <section class="section" id="page-overview">
+        <div class="stats">
+          <div class="stat"><div class="label">Total orders</div><div class="value" id="total-orders">0</div><div class="note">Orders received</div></div>
+          <div class="stat"><div class="label">Products</div><div class="value" id="total-products">0</div><div class="note">In your catalogue</div></div>
+          <div class="stat"><div class="label">New orders</div><div class="value" id="new-orders">0</div><div class="note">Awaiting processing</div></div>
+        </div>
+        <section class="panel">
+          <div class="panel-head"><div><h2>Recent orders</h2><div class="muted">Latest orders submitted by customers</div></div><button class="button secondary" data-go="orders">View all orders</button></div>
+          <div id="recent-orders"></div>
+        </section>
+      </section>
+
+      <!-- PRODUCT MANAGEMENT PAGE -->
+      <section class="section hidden" id="page-products">
+        <div class="panel-head"><div><h2>Product management</h2><div class="muted">Add, edit or remove products in your store</div></div><button class="button" id="open-product-modal">＋ Add product</button></div>
+        <section class="panel"><div class="table-wrap"><table>
+          <thead><tr><th>PRODUCT</th><th>CATEGORY</th><th>PRICE</th><th>AVAILABILITY</th><th>ACTIONS</th></tr></thead>
+          <tbody id="product-table"></tbody>
+        </table></div></section>
+      </section>
+
+      <!-- ORDER MANAGEMENT PAGE -->
+      <section class="section hidden" id="page-orders">
+        <section class="panel">
+          <div class="panel-head"><div><h2>Customer orders</h2><div class="muted">Customer details and purchased items</div></div><button class="button secondary" id="refresh-orders">Refresh</button></div>
+          <div id="all-orders"></div>
+        </section>
+      </section>
+
+      <!-- BRAND SETTINGS PAGE -->
+      <section class="section hidden" id="page-branding">
+        <section class="panel">
+          <div class="panel-head"><div><h2>Store identity</h2><div class="muted">Change the store name, browser-tab title and logo</div></div></div>
+          <form id="branding-form">
+            <div class="form-grid">
+              <div class="field"><label for="brand-input">STORE NAME (HEADER)</label><input id="brand-input" maxlength="35" required placeholder="Example: My Store"></div>
+              <div class="field"><label for="title-input">WEBSITE TITLE (BROWSER TAB)</label><input id="title-input" maxlength="55" required placeholder="Example: My Store — Official Shop"></div>
+              <div class="field full"><label for="logo-file">LOGO IMAGE (OPTIONAL)</label><input id="logo-file" type="file" accept="image/*"><div class="help">Choose a square PNG, JPG or WebP logo. A text initial is used if no logo is uploaded.</div></div>
+              <div class="field full"><img id="logo-preview" class="logo-preview" alt="Logo preview"></div>
+            </div>
+            <div class="actions"><button class="button" type="submit">Save store identity</button></div>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Product editor modal -->
+  <div class="modal-backdrop" id="product-modal">
+    <form class="modal" id="product-form">
+      <h2 id="product-modal-title">Add a product</h2>
+      <div class="form-grid">
+        <div class="field full"><label for="product-name">PRODUCT NAME</label><input id="product-name" required placeholder="Product name"></div>
+        <div class="field"><label for="product-category">CATEGORY</label><input id="product-category" required placeholder="Training · Black"></div>
+        <div class="field"><label for="product-price">PRICE (DA)</label><input id="product-price" type="number" min="1" required placeholder="3200"></div>
+        <div class="field full"><label><input id="product-sold-out" type="checkbox" style="width:auto;margin-right:7px"> SOLD OUT</label><div class="help">Enable this when the product is currently unavailable.</div></div>
+        <div class="field full"><label for="product-image">PRODUCT PHOTO</label><input id="product-image" type="file" accept="image/*"><div class="help">The selected image is compressed before being saved in this browser.</div></div>
+        <div class="field full"><img id="product-image-preview" class="image-preview" alt="Product photo preview"></div>
+      </div>
+      <div class="actions"><button class="button secondary" type="button" id="cancel-product">Cancel</button><button class="button" type="submit">Save product</button></div>
+    </form>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    /* ---------- Shared storage keys ----------
+       Both pages use these same keys so that store and dashboard share data
+       when opened in the same browser profile. */
+    const PRODUCTS_KEY = "storeProducts";
+    const ORDERS_KEY = "storeOrders";
+    const BRAND_KEY = "storeBrand";
+
+    const DEFAULT_PRODUCTS = [
+      { id: 1, name: "Performance Training Tee", category: "Training · Black", price: 3200, image: "" },
+      { id: 2, name: "Essential Gym Bottle", category: "Accessories · Smoke", price: 1800, image: "" },
+      { id: 3, name: "Everyday Training Shorts", category: "Training · Graphite", price: 3900, image: "" },
+      { id: 4, name: "Athletic Hoodie", category: "Lifestyle · Grey", price: 6200, image: "" },
+      { id: 5, name: "Resistance Band Set", category: "Equipment · 3 pieces", price: 2400, image: "" },
+      { id: 6, name: "Classic Gym Bag", category: "Accessories · Black", price: 4500, image: "" }
+    ];
+
+    const $ = (selector) => document.querySelector(selector);
+    let products = readStorage(PRODUCTS_KEY, DEFAULT_PRODUCTS);
+    let editingProductId = null;
+    let selectedProductImage = "";
+    let selectedLogoImage = "";
+
+    // Safely read JSON from localStorage; use a fallback if no value exists.
+    function readStorage(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+      catch { return fallback; }
+    }
+
+    // Save the current catalogue so the customer store can display it.
+    function saveProducts() {
+      localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
+    }
+
+    function money(amount) {
+      return new Intl.NumberFormat("fr-DZ").format(amount) + " DA";
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[char]));
+    }
+
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    // Apply saved brand settings to the dashboard header and browser tab.
+    function applyBranding() {
+      const brand = readStorage(BRAND_KEY, { name: "STOREPANEL", title: "Admin Dashboard", logo: "" });
+      $("#brand-name").textContent = brand.name || "STOREPANEL";
+      document.title = `${brand.title || "Store"} — Admin`;
+      $("#brand-logo").innerHTML = brand.logo
+        ? `<img src="${brand.logo}" alt="Store logo">`
+        : escapeHtml((brand.name || "S").trim().charAt(0).toUpperCase());
+      $("#brand-input").value = brand.name || "STORE";
+      $("#title-input").value = brand.title || "Store";
+      $("#logo-preview").src = brand.logo || "";
+      $("#logo-preview").classList.toggle("visible", Boolean(brand.logo));
+      selectedLogoImage = brand.logo || "";
+    }
+
+    // Switch between dashboard pages without navigating away.
+    function openPage(pageName) {
+      ["overview", "products", "orders", "branding"].forEach((page) => {
+        $(`#page-${page}`).classList.toggle("hidden", page !== pageName);
+      });
+      document.querySelectorAll("[data-page]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.page === pageName);
+      });
+      const titles = { overview: "Dashboard overview", products: "Product management",
+        orders: "Customer orders", branding: "Store identity" };
+      $("#page-title").textContent = titles[pageName];
+      renderDashboard();
+    }
+
+    // Render product rows, order tables and the overview statistics.
+    function renderDashboard() {
+      products = readStorage(PRODUCTS_KEY, DEFAULT_PRODUCTS);
+      const orders = readStorage(ORDERS_KEY, []);
+
+      $("#total-orders").textContent = orders.length;
+      $("#total-products").textContent = products.length;
+      $("#new-orders").textContent = orders.filter((order) => order.status === "New").length;
+
+      $("#product-table").innerHTML = products.length ? products.map((product) => `
+        <tr>
+          <td><div class="product-cell">
+            <div class="product-thumb">${product.image ? `<img src="${product.image}" alt="">` : "PHOTO"}</div>
+            <strong>${escapeHtml(product.name)}</strong>
+          </div></td>
+          <td>${escapeHtml(product.category)}</td>
+          <td>${money(product.price)}</td>
+          <td>${product.soldOut ? '<span class="tag" style="background:#fff0f1;color:var(--red)">Sold out</span>' : '<span class="tag">Available</span>'}</td>
+          <td>
+            <button class="button secondary" data-edit-product="${product.id}">Edit</button>
+            <button class="button danger" data-delete-product="${product.id}">Delete</button>
+          </td>
+        </tr>`).join("") : `<tr><td colspan="5">No products yet.</td></tr>`;
+
+      const orderRows = orders.map((order) => `
+        <tr>
+          <td><strong>${escapeHtml(order.id)}</strong><br><span class="muted">${escapeHtml(order.date || "")}</span></td>
+          <td>${escapeHtml(order.customer)}</td>
+          <td>${escapeHtml(order.phone)}<br>${escapeHtml(order.wilaya)}</td>
+          <td>${(order.items || []).map((item) => `${item.quantity} × ${escapeHtml(item.name)}`).join("<br>")}</td>
+          <td><strong>${money(order.total)}</strong></td>
+          <td><span class="tag">${escapeHtml(order.status || "New")}</span></td>
+          <td><button class="button danger" data-delete-order="${escapeHtml(order.id)}">Delete</button></td>
+        </tr>`).join("");
+
+      const ordersTable = orderRows
+        ? `<div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>CONTACT</th><th>ITEMS</th><th>TOTAL</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>${orderRows}</tbody></table></div>`
+        : `<div class="empty">No orders yet. New customer orders will appear here.</div>`;
+
+      $("#all-orders").innerHTML = ordersTable;
+
+      const recentRows = orders.slice(0, 5).map((order) => `
+        <tr><td><strong>${escapeHtml(order.id)}</strong></td>
+        <td>${escapeHtml(order.customer)}</td><td>${money(order.total)}</td>
+        <td><span class="tag">${escapeHtml(order.status || "New")}</span></td></tr>`).join("");
+      $("#recent-orders").innerHTML = recentRows
+        ? `<div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>TOTAL</th><th>STATUS</th></tr></thead><tbody>${recentRows}</tbody></table></div>`
+        : `<div class="empty">No orders yet.</div>`;
+    }
+
+    // Convert an uploaded image to a smaller JPEG data URL.
+    // Resizing keeps browser storage use lower than saving full-size camera photos.
+    function compressImage(file, maxSide = 1000, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve("");
+        if (!file.type.startsWith("image/")) return reject(new Error("Please choose an image file."));
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read this image."));
+        reader.onload = () => {
+          const image = new Image();
+          image.onerror = () => reject(new Error("This image could not be opened."));
+          image.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(image.width * scale);
+            canvas.height = Math.round(image.height * scale);
+            canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          image.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Open the product form for a new item or populate it to edit an existing item.
+    function openProductForm(product = null) {
+      editingProductId = product ? product.id : null;
+      selectedProductImage = product ? (product.image || "") : "";
+      $("#product-modal-title").textContent = product ? "Edit product" : "Add a product";
+      $("#product-name").value = product ? product.name : "";
+      $("#product-category").value = product ? product.category : "";
+      $("#product-price").value = product ? product.price : "";
+      $("#product-sold-out").checked = product ? Boolean(product.soldOut) : false;
+      $("#product-image").value = "";
+      $("#product-image-preview").src = selectedProductImage;
+      $("#product-image-preview").classList.toggle("visible", Boolean(selectedProductImage));
+      $("#product-modal").classList.add("open");
+    }
+
+    function closeProductForm() {
+      $("#product-modal").classList.remove("open");
+      $("#product-form").reset();
+      selectedProductImage = "";
+      editingProductId = null;
+    }
+
+    // Show a preview immediately after the admin chooses a product photo.
+    $("#product-image").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        selectedProductImage = await compressImage(file);
+        $("#product-image-preview").src = selectedProductImage;
+        $("#product-image-preview").classList.add("visible");
+      } catch (error) { showToast(error.message); }
+    });
+
+    // Save the product, including its uploaded photo, into the shared catalogue.
+    $("#product-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const productData = {
+        id: editingProductId || Date.now(),
+        name: $("#product-name").value.trim(),
+        category: $("#product-category").value.trim(),
+        price: Number($("#product-price").value),
+        soldOut: $("#product-sold-out").checked,
+        image: selectedProductImage
+      };
+
+      if (editingProductId) {
+        products = products.map((product) => product.id === editingProductId ? productData : product);
+      } else {
+        products.push(productData);
+      }
+
+      try {
+        saveProducts();
+        closeProductForm();
+        renderDashboard();
+        showToast(editingProductId ? "Product updated" : "Product added");
+      } catch {
+        showToast("Image is too large for browser storage. Try a smaller image.");
+      }
+    });
+
+    // Save store name, website title and logo image for the customer-facing page.
+    $("#logo-file").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        selectedLogoImage = await compressImage(file, 500, 0.85);
+        $("#logo-preview").src = selectedLogoImage;
+        $("#logo-preview").classList.add("visible");
+      } catch (error) { showToast(error.message); }
+    });
+
+    $("#branding-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const brand = {
+        name: $("#brand-input").value.trim(),
+        title: $("#title-input").value.trim(),
+        logo: selectedLogoImage
+      };
+      localStorage.setItem(BRAND_KEY, JSON.stringify(brand));
+      applyBranding();
+      showToast("Store identity saved");
+    });
+
+    // Sidebar and overview shortcut navigation.
+    document.querySelectorAll("[data-page]").forEach((button) => {
+      button.addEventListener("click", () => openPage(button.dataset.page));
+    });
+    document.querySelectorAll("[data-go]").forEach((button) => {
+      button.addEventListener("click", () => openPage(button.dataset.go));
+    });
+
+    $("#open-product-modal").addEventListener("click", () => openProductForm());
+    $("#cancel-product").addEventListener("click", closeProductForm);
+    $("#product-modal").addEventListener("click", (event) => {
+      if (event.target.id === "product-modal") closeProductForm();
+    });
+
+    // Delegate Edit/Delete clicks from the product table.
+    $("#product-table").addEventListener("click", (event) => {
+      const editButton = event.target.closest("[data-edit-product]");
+      const deleteButton = event.target.closest("[data-delete-product]");
+
+      if (editButton) {
+        const product = products.find((item) => item.id === Number(editButton.dataset.editProduct));
+        if (product) openProductForm(product);
+      }
+
+      if (deleteButton) {
+        const id = Number(deleteButton.dataset.deleteProduct);
+        products = products.filter((product) => product.id !== id);
+        // Also remove the deleted product from a saved shoplist, if present.
+        const cart = readStorage("storeShoplist", {});
+        delete cart[id];
+        localStorage.setItem("storeShoplist", JSON.stringify(cart));
+        saveProducts();
+        renderDashboard();
+        showToast("Product deleted");
+      }
+    });
+
+    // Delete an order from this browser's saved order list.
+    $("#all-orders").addEventListener("click", (event) => {
+      const deleteButton = event.target.closest("[data-delete-order]");
+      if (!deleteButton) return;
+
+      const orderId = deleteButton.dataset.deleteOrder;
+      if (!confirm(`Delete order ${orderId}? This cannot be undone.`)) return;
+
+      const orders = readStorage(ORDERS_KEY, []);
+      const updatedOrders = orders.filter((order) => String(order.id) !== String(orderId));
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(updatedOrders));
+      renderDashboard();
+      showToast("Order deleted");
+    });
+
+    $("#refresh-orders").addEventListener("click", () => {
+      renderDashboard();
+      showToast("Orders refreshed");
+    });
+
+    // Keep the admin view current if the customer store places an order in another tab.
+    window.addEventListener("storage", (event) => {
+      if ([PRODUCTS_KEY, ORDERS_KEY, BRAND_KEY].includes(event.key)) {
+        renderDashboard();
+        if (event.key === BRAND_KEY) applyBranding();
+      }
+    });
+
+    applyBranding();
+    renderDashboard();
+  </script>
+  <script type="module">
+    // Import the functions you need from the SDKs you need
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+    // TODO: Add SDKs for Firebase products that you want to use
+    // https://firebase.google.com/docs/web/setup#available-libraries
+  
+    // Your web app's Firebase configuration
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+    const firebaseConfig = {
+      apiKey: "AIzaSyAk1nDsLNV9toTGmJvkhB0CG-tEQ2Me4GM",
+      authDomain: "goprotien-c3291.firebaseapp.com",
+      projectId: "goprotien-c3291",
+      storageBucket: "goprotien-c3291.firebasestorage.app",
+      messagingSenderId: "1072105747003",
+      appId: "1:1072105747003:web:2b8ff3a2d8d4221960e21e",
+      measurementId: "G-G1HQ6FYZ2M"
+    };
+  
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+  </script>
+</body>
+</html>
